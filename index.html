@@ -7,19 +7,24 @@
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
+  <div class="sticky-top">
   <header class="topbar">
     <div class="brand"><span class="logo">♪</span> VoiceCoach</div>
     <nav class="tabs">
-      <button class="tab active" data-view="profile">1 · My Voice</button>
-      <button class="tab" data-view="tuner">2 · Tuner &amp; Hold</button>
-      <button class="tab" data-view="notes">3 · Notes</button>
-      <button class="tab" data-view="songs">4 · Songs</button>
+      <button class="tab active" data-view="profile">My Voice</button>
+      <button class="tab" data-view="train">Train</button>
+      <button class="tab" data-view="tuner">Tuner &amp; Hold</button>
+      <button class="tab" data-view="notes">Notes</button>
+      <button class="tab" data-view="songs">Songs</button>
     </nav>
+    <label class="user-pick" title="Switch singer profile"><span>👤</span><select id="user-sel"></select></label>
     <button id="mic-btn" class="mic-btn" title="Turn microphone on/off">
       <span class="mic-dot"></span><span id="mic-label">Mic off</span>
       <span class="mic-meter"><span id="mic-level"></span></span>
     </button>
   </header>
+  <div id="voicebar" class="voicebar"></div>
+  </div>
 
   <main>
     <!-- ============ PROFILE ============ -->
@@ -58,6 +63,9 @@
 
       <div class="card" id="profile-summary"></div>
     </section>
+
+    <!-- ============ TRAIN ============ -->
+    <section id="view-train" class="view"><div id="train-body"></div></section>
 
     <!-- ============ TUNER ============ -->
     <section id="view-tuner" class="view">
@@ -232,6 +240,8 @@
   <script src="js/view-songs.js"></script>
   <script src="js/roll.js"></script>
   <script src="js/view-practice.js"></script>
+  <script src="js/coach.js"></script>
+  <script src="js/view-train.js"></script>
   <script src="js/main.js"></script>
 </body>
 </html>

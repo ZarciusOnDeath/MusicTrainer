@@ -65,6 +65,17 @@ const TunerView = (() => {
     AudioEngine.playTone(target, 1);
   }
 
+  function setGoal(g) {
+    const sel = $('#tn-goal');
+    if (![...sel.options].some((o) => +o.value === g)) {
+      sel.append(el('option', { value: g }, `${g} s`));
+      [...sel.options].sort((a, b) => a.value - b.value).forEach((o) => sel.append(o));
+    }
+    sel.value = String(g);
+    goal = g;
+    resetHold();
+  }
+
   function setTarget(m) {
     target = m;
     if ($('#tn-target').options.length) $('#tn-target').value = m == null ? 'auto' : String(m);
@@ -170,8 +181,11 @@ const TunerView = (() => {
     $('#tn-best').textContent = `best ${best.toFixed(1)} s`;
     if (held >= goal && !celebrated) {
       celebrated = true;
+      Coach.onHoldGoal(tgt, held);
       toast(`🎉 You held ${Pitch.midiName(tgt)} for ${goal} seconds!`, 'ok');
     }
+
+    if (target != null) Users.noteStat(target, inTune);
 
     // steadiness & accuracy
     centsWin.push({ t: now, c: cents });
@@ -249,5 +263,5 @@ const TunerView = (() => {
 
   function onProfile() { fillTargets(); }
 
-  return { init, enter, frame, setTarget, onProfile };
+  return { init, enter, frame, setTarget, setGoal, onProfile };
 })();

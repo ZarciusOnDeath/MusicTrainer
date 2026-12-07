@@ -6,6 +6,20 @@ Everything runs locally in your browser. Nothing is uploaded anywhere.
 
 ## Features
 
+**Profiles**: Each singer gets their own profile, chosen from the 👤 menu at the top. A profile keeps its own voice map, training level, session history, per-note accuracy, and the key and best score for every song. Songs are saved in the browser and shared by all profiles. **⚙ Manage profiles & backup** exports everything, including song audio, to a single file and imports it again on another computer.
+
+**Voice bar**: Shown at the top of every screen, including while you practise a song. It shows your natural pitch, your scale, your range and voice type, and the current training step with Skip/Next.
+
+**Train**: Your voice map ("Your natural pitch is A3. Your scale is B♭ major…") with a chart of your chest, mixed and head voice, followed by a training session curated from it:
+1. Hum your natural pitch
+2. Hold Do, Mi and Sol of your scale
+3. Sing your scale, then five-note scales, on the piano roll
+4. Gentle stretches at the low and high ends of your range
+5. **Focus notes**: the notes you've been least accurate on
+6. A song of your choice, automatically moved into your range
+
+Hold steps move on automatically when you hit the goal. Song steps record your score. Finishing most of a session levels you up, so the next session asks for longer holds (4 → 12 s). A keyboard heat-map shows your accuracy on every note, and the history lists your past sessions.
+
 **1 · My Voice**: Read a sentence aloud. The app measures your speaking pitch and estimates:
 - voice type (bass, baritone, tenor, alto, mezzo-soprano or soprano)
 - comfortable singing range (two optional steps, "go low" and "go high", measure it exactly)
@@ -55,7 +69,8 @@ It can also be hosted on GitHub Pages or any static host.
 |---|---|
 | `js/pitch.js` | YIN pitch detection, note maths, melody extraction from audio |
 | `js/audio.js` | Microphone capture and the synth for reference tones and the guide melody |
-| `js/profile.js` | Voice type, range, key and register model |
+| `js/profile.js` | Voice type, range, key and register model; multiple profiles (`Users`) |
+| `js/coach.js` | Voice map, curated training plan, session runner, voice bar |
 | `js/midi.js` | MIDI parser, typed-note parser, auto-fit transposition |
 | `js/roll.js` | Piano-roll canvas renderer |
 | `js/view-*.js` | The individual screens |

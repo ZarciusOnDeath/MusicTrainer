@@ -74,3 +74,77 @@ const Profile = (() => {
 
   return { TYPES, load, save, clear, build, scale, keyName, flatKey, register, MAJOR };
 })();
+
+// Multiple people: each user has their own voice profile, stats and training history
+const Users = (() => {
+  const KEY = 'voicecoach_users_v1';
+  let state = null;
+  let timer = null;
+
+  const newId = () => 'p-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  function blank(name) {
+    return { id: newId(), name, voice: null, measured: {}, created: Date.now(), songStats: {}, noteStats: {}, sessions: [], session: null, level: 0 };
+  }
+
+  function load() {
+    try { state = JSON.parse(localStorage.getItem(KEY)); } catch { state = null; }
+    if (!state || !state.users || !Object.keys(state.users).length) {
+      state = { activeId: null, users: {} };
+      const u = blank('Me');
+      const old = Profile.load(); // migrate single-profile data from v1
+      if (old) { u.voice = old; u.measured = { speak: old.speak, low: old.estimated.low ? null : old.low, high: old.estimated.high ? null : old.high }; }
+      state.users[u.id] = u;
+      state.activeId = u.id;
+      persist();
+    }
+    if (!state.users[state.activeId]) state.activeId = Object.keys(state.users)[0];
+    for (const u of Object.values(state.users)) {
+      u.songStats ||= {}; u.noteStats ||= {}; u.sessions ||= []; u.measured ||= {}; u.level ||= 0;
+    }
+  }
+
+  function persist() { clearTimeout(timer); timer = null; localStorage.setItem(KEY, JSON.stringify(state)); }
+  function touch() { if (!timer) timer = setTimeout(persist, 1500); }
+
+  const active = () => state.users[state.activeId];
+  const list = () => Object.values(state.users).sort((a, b) => a.created - b.created);
+
+  function create(name) {
+    const u = blank(name || `Singer ${list().length + 1}`);
+    state.users[u.id] = u; state.activeId = u.id; persist();
+    return u;
+  }
+  function switchTo(id) { if (state.users[id]) { state.activeId = id; persist(); } }
+  function rename(id, name) { if (state.users[id] && name) { state.users[id].name = name; persist(); } }
+  function remove(id) {
+    delete state.users[id];
+    if (!Object.keys(state.users).length) { const u = blank('Me'); state.users[u.id] = u; }
+    if (!state.users[state.activeId]) state.activeId = list()[0].id;
+    persist();
+  }
+
+  // stats helpers (for the active user)
+  function noteStat(midi, hit) {
+    const ns = active().noteStats;
+    const k = Math.round(midi);
+    const s = ns[k] || (ns[k] = [0, 0]);
+    s[1]++; if (hit) s[0]++;
+    // let old data fade so recent practice matters most
+    if (s[1] > 3000) { s[0] = Math.round(s[0] / 2); s[1] = Math.round(s[1] / 2); }
+    touch();
+  }
+  function songStat(songId) {
+    const ss = active().songStats;
+    return ss[songId] || (ss[songId] = { best: null, last: null, plays: 0, shift: null });
+  }
+
+  function exportState() { persist(); return JSON.parse(JSON.stringify(state)); }
+  function importState(s) {
+    if (!s || !s.users) throw new Error('No profiles in this file');
+    for (const [id, u] of Object.entries(s.users)) state.users[id] = u;
+    persist(); load();
+  }
+
+  load();
+  return { active, list, create, switchTo, rename, remove, persist, touch, noteStat, songStat, exportState, importState };
+})();

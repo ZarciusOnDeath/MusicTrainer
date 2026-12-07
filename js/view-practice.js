@@ -72,7 +72,9 @@ const PracticeView = (() => {
     $('#pr-guide').checked = useGuide = !hasAudio || s.source !== 'extract';
     $('#pr-sync').value = s.offset || 0;
     $('#pr-sync-v').textContent = `${Math.round((s.offset || 0) * 1000)} ms`;
-    shift = App.profile && !s.noFit ? MelodyIO.fitShift(s.notes, App.profile, hasAudio) : 0;
+    // each profile remembers its own key for each song
+    const mem = Users.songStat(s.id).shift;
+    shift = mem != null ? mem : App.profile && !s.noFit ? MelodyIO.fitShift(s.notes, App.profile, hasAudio) : 0;
     rebuildNotes();
     seek(0);
     resetScore();
@@ -106,6 +108,8 @@ const PracticeView = (() => {
 
   function setShift(s) {
     shift = clamp(s, -24, 24);
+    Users.songStat(song.id).shift = shift;
+    Users.touch();
     rebuildNotes(); noteText(); resetScore(); restartIfPlaying();
   }
 
@@ -206,6 +210,7 @@ const PracticeView = (() => {
           tot.voiced++;
           const diff = m - notes[ti].midi;
           if (Math.abs(diff) < 0.5) { stats[ti].hits++; tot.hits++; }
+          Users.noteStat(notes[ti].midi, Math.abs(diff) < 0.5);
           if (Math.abs(diff) < 1.5) { tot.centsSum += diff * 100; tot.centsN++; }
         }
       }
@@ -246,22 +251,29 @@ const PracticeView = (() => {
     let tend = tot.centsN > 30 ? 'Your pitch was well centred overall. Nice!' : 'You were mostly far from the target notes. Try "Fit my voice", turn on the guide melody, and hum along first.';
     if (avg < -15) tend = `You tended to sing a little <b>flat</b> (${Math.round(avg)} cents). Add breath support and think "up" on long notes.`;
     else if (avg > 15) tend = `You tended to sing a little <b>sharp</b> (+${Math.round(avg)} cents). Relax your jaw and throat, and don't push.`;
+    const st = Users.songStat(song.id);
+    const newBest = st.best == null || score > st.best;
+    st.last = score; st.plays++; if (newBest) st.best = score;
+    Users.persist();
+    const inSession = Coach.onSongResult(song.id, score);
     const msg = score >= 80 ? 'Fantastic!' : score >= 60 ? 'Great job!' : score >= 35 ? 'Good progress!' : 'Keep practising!';
     $('#modal-card').innerHTML = `
       <h2>${msg}</h2>
       <div class="big-score">${score}%</div>
-      <p class="muted">time on pitch</p>
+      <p class="muted">time on pitch${newBest && st.plays > 1 ? ' · <b style="color:var(--accent2)">new personal best!</b>' : st.plays > 1 ? ` · best ${st.best}%` : ''}</p>
       <p><b>${good}</b> of ${counted.length} notes hit · you were singing ${voicedPct}% of the time</p>
       <p>${tend}</p>
       ${voicedPct < 50 ? '<p class="muted small">Tip: sing through every note, even quietly. Silence counts as a miss.</p>' : ''}
       <div class="row" style="justify-content:center;margin-top:14px">
-        <button class="btn primary" id="rs-again">⟲ Try again</button><button class="btn" id="rs-close">Close</button></div>`;
+        ${inSession ? '<button class="btn primary" id="rs-next">Next step →</button>' : ''}
+        <button class="btn ${inSession ? '' : 'primary'}" id="rs-again">⟲ Try again</button><button class="btn" id="rs-close">Close</button></div>`;
     $('#modal').classList.remove('hidden');
     $('#rs-again').addEventListener('click', () => { $('#modal').classList.add('hidden'); resetScore(); seek(0); play(); });
     $('#rs-close').addEventListener('click', () => $('#modal').classList.add('hidden'));
+    if (inSession) $('#rs-next').addEventListener('click', () => { $('#modal').classList.add('hidden'); Coach.next(); });
   }
 
-  function leave() { stop(); }
+  function leave() { stop(); Users.persist(); }
 
   return { init, open, frame, leave };
 })();

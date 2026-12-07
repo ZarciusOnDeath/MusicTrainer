@@ -1,19 +1,23 @@
 // "My Voice" view: record speaking / low / high, build profile, show summary
 const ProfileView = (() => {
   let rec = null; // {step, secs, start, samples, voiced, frames}
-  const measured = { speak: null, low: null, high: null };
+  let measured = {};
+
+  function loadUser() {
+    measured = App.user.measured;
+    for (const k of ['speak', 'low', 'high']) {
+      if (measured[k] != null) showResult(k, measured[k]);
+      else $(`#step-${k} .step-result`).innerHTML = '';
+    }
+  }
 
   function init() {
-    const p = App.profile;
-    if (p) {
-      measured.speak = p.speak;
-      if (!p.estimated.low) measured.low = p.low;
-      if (!p.estimated.high) measured.high = p.high;
-      for (const k of ['speak', 'low', 'high']) if (measured[k] != null) showResult(k, measured[k]);
-    }
+    loadUser();
     $$('#view-profile .rec').forEach((b) => b.addEventListener('click', () => record(b.dataset.step, +b.dataset.secs, b)));
     render();
   }
+
+  function onUser() { if (rec) finish(); loadUser(); }
 
   async function record(step, secs, btn) {
     if (rec) return;
@@ -60,6 +64,7 @@ const ProfileView = (() => {
   }
 
   function rebuild() {
+    Users.persist();
     const p = Profile.build(measured);
     if (p) App.setProfile(p); else render();
   }
@@ -68,7 +73,7 @@ const ProfileView = (() => {
     const box = $('#profile-summary');
     const p = App.profile;
     if (!p) {
-      box.innerHTML = `<h2>Your voice profile</h2><p class="muted">Complete step 1 to see your voice type, range and best key. Or set a range by hand:</p>${manualHTML()}`;
+      box.innerHTML = `<h2>${escapeHtml(App.user.name)}'s voice profile</h2><p class="muted">Complete step 1 to see your voice type, range and best key. Or set a range by hand:</p>${manualHTML()}`;
       bindManual();
       return;
     }
@@ -76,8 +81,10 @@ const ProfileView = (() => {
     const sc = Profile.scale(p);
     const est = (b) => (b ? ' <span class="badge-est">estimated</span>' : '');
     box.innerHTML = `
-      <div class="row between wrap"><h2>Your voice profile</h2>
-        <div class="row"><button class="btn sm" id="pf-tuner">Practise holding notes →</button><button class="btn sm danger" id="pf-reset">Reset</button></div></div>
+      <div class="row between wrap"><h2>${escapeHtml(App.user.name)}'s voice map</h2>
+        <div class="row"><button class="btn sm primary" id="pf-train">Start my training session →</button><button class="btn sm" id="pf-tuner">Practise holding notes</button><button class="btn sm danger" id="pf-reset">Reset</button></div></div>
+      <p class="map-sentence">${Coach.mapSentence(p)}</p>
+      <div id="pf-map"></div>
       <div class="summary-grid">
         <div class="stat"><label>Voice type</label><b>${p.type}</b><small>${p.typeDesc}</small></div>
         <div class="stat"><label>Speaking pitch</label><b>${Pitch.midiName(p.speak)}</b><small>${Pitch.midiToFreq(p.speak).toFixed(0)} Hz, your "home" note</small></div>
@@ -94,6 +101,8 @@ const ProfileView = (() => {
         <div class="reg head"><b>Head voice · ${Pitch.midiName(p.registers.head[0])}–${Pitch.midiName(p.registers.head[1])}</b><span class="muted small">Light and ringing. Feel it in your face and head. Use less air pressure, not more.</span></div>
       </div>
       <details style="margin-top:14px"><summary class="muted">Adjust range by hand</summary>${manualHTML()}</details>`;
+    Coach.renderMap($('#pf-map'), p);
+    $('#pf-train').addEventListener('click', () => App.show('train'));
     renderKeyboard($('#pf-kbd'), {
       from: 36, to: 84,
       classFor: (m) => [m >= p.low && m <= p.high ? 'in' : 'out', sc.includes(m) ? 'scale' : '', m === p.speak ? 'home' : ''].join(' '),
@@ -103,7 +112,9 @@ const ProfileView = (() => {
     $('#pf-playscale').addEventListener('click', () => AudioEngine.playSequence([...sc, ...sc.slice(0, -1).reverse()], 0.42));
     $('#pf-tuner').addEventListener('click', () => { TunerView.setTarget(p.tonic); App.show('tuner'); });
     $('#pf-reset').addEventListener('click', () => {
+      if (!confirm(`Clear ${App.user.name}'s voice map?`)) return;
       measured.speak = measured.low = measured.high = null;
+      Users.persist();
       $$('#view-profile .step-result').forEach((e) => (e.innerHTML = ''));
       App.setProfile(null); render();
     });
@@ -136,5 +147,5 @@ const ProfileView = (() => {
 
   function leave() { if (rec) finish(); }
 
-  return { init, frame, leave, onProfile: () => render() };
+  return { init, frame, leave, onUser, onProfile: () => render() };
 })();

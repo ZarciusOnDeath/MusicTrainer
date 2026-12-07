@@ -27,6 +27,14 @@ const Roll = (() => {
       g.fillStyle = Pitch.pc(m) === 0 ? '#2a3045' : '#181c28';
       g.fillRect(KW, yTop(m) + rh - 1, W - KW, 1);
     }
+    // natural pitch row
+    if (profile && profile.speak >= lo && profile.speak <= hi) {
+      g.fillStyle = 'rgba(255,255,255,.06)';
+      g.fillRect(KW, yTop(profile.speak), W - KW, rh);
+      g.fillStyle = 'rgba(255,255,255,.35)';
+      g.font = '10px system-ui';
+      g.fillText('your natural pitch', KW + 6, yTop(profile.speak) + Math.min(rh - 3, 11));
+    }
     // time grid (every second)
     g.font = '10px system-ui';
     const t0 = Math.floor(pos - (PX - KW) / pps), t1 = Math.ceil(pos + (W - PX) / pps);
@@ -106,6 +114,18 @@ const Roll = (() => {
           g.font = `${Pitch.pc(m) === 0 ? 'bold ' : ''}${Math.max(8, Math.min(11, rh * 0.7))}px system-ui`;
           g.fillText(Pitch.midiName(m), KW - 30, yC(m) + 4);
         }
+      }
+    }
+    // your scale: small dot on the keyboard strip
+    if (profile) {
+      const scalePcs = Profile.MAJOR.map((i) => (profile.tonic + i) % 12);
+      for (let m = lo; m <= hi; m++) {
+        if (!scalePcs.includes(Pitch.pc(m))) continue;
+        g.fillStyle = '#8b6cff';
+        g.beginPath(); g.arc(7, yC(m), Math.min(3.5, rh / 4), 0, Math.PI * 2); g.fill();
+      }
+      if (profile.speak >= lo && profile.speak <= hi) {
+        g.fillStyle = '#4fd1c5'; g.fillRect(KW - 3, yTop(profile.speak), 3, rh);
       }
     }
     g.fillStyle = '#272c3c'; g.fillRect(KW, 0, 1, H);

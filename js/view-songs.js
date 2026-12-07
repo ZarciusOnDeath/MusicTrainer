@@ -59,6 +59,9 @@ const SongsView = (() => {
 
   function enter() { renderList(); }
   function onProfile() { if (App.view === 'songs') renderList(); }
+  function onUser() { renderList(); }
+  const allSongs = () => [...userSongs.slice().reverse(), ...allBuiltins()];
+  const find = (id) => allSongs().find((s) => s.id === id);
 
   function updateForm() {
     const v = $('input[name=as-src]:checked').value;
@@ -152,16 +155,18 @@ const SongsView = (() => {
   function renderList() {
     const list = $('#song-list');
     list.innerHTML = '';
-    const songs = [...userSongs.slice().reverse(), ...allBuiltins()];
-    if (!userSongs.length) list.append(el('p', { class: 'muted small' }, 'Your added songs will appear here. Try the built-in exercises below to get started.'));
+    const songs = allSongs();
+    if (!userSongs.length) list.append(el('p', { class: 'muted small' }, 'Your added songs will appear here. They are saved in this browser and shared by all profiles; each profile keeps its own key and best score. Try the built-in exercises below to get started.'));
     for (const s of songs) {
       const dur = s.notes.length ? s.notes[s.notes.length - 1].t + s.notes[s.notes.length - 1].d : 0;
       const { txt, fit } = fitInfo(s);
       const icon = s.gen ? '🎯' : s.audio ? '🎧' : s.builtin ? '🎼' : '🎹';
       const tag = s.gen ? 'exercise' : s.builtin ? 'built-in' : s.audio ? 'audio' : s.source;
+      const st = App.user.songStats[s.id];
+      const best = st && st.best != null ? `<span class="song-best">★ ${escapeHtml(App.user.name)}'s best ${st.best}%</span>` : '';
       const item = el('div', { class: 'song-item' },
         el('div', { class: 'song-icon' }, icon),
-        el('div', { class: 'song-meta', html: `<b>${escapeHtml(s.name)}<span class="tag">${tag}</span></b><small>${s.notes.length} notes · ${fmtTime(dur)} · ${txt}</small> ${fit}` }),
+        el('div', { class: 'song-meta', html: `<b>${escapeHtml(s.name)}<span class="tag">${tag}</span></b><small>${s.notes.length} notes · ${fmtTime(dur)} · ${txt}</small> ${fit}${best}` }),
         el('button', { class: 'btn primary sm', onclick: () => PracticeView.open(s) }, 'Practise ▶'));
       if (!s.builtin) item.append(el('button', { class: 'btn sm danger', title: 'Delete', onclick: () => remove(s) }, '✕'));
       list.append(item);
@@ -182,7 +187,7 @@ const SongsView = (() => {
     if (i >= 0) userSongs[i] = song;
   }
 
-  return { init, enter, onProfile, update };
+  return { init, enter, onProfile, onUser, update, find, allSongs };
 })();
 
 function escapeHtml(s) {
