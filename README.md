@@ -75,3 +75,19 @@ It can also be hosted on GitHub Pages or any static host.
 | `js/roll.js` | Piano-roll canvas renderer |
 | `js/view-*.js` | The individual screens |
 | `js/main.js` | App shell, tabs, shared pitch loop |
+
+## Running on Streamlit
+
+`streamlit_app.py` inlines the page, styles and scripts into a single document and shows it in a Streamlit component. All audio processing still runs in the browser.
+
+```bash
+pip install -r requirements.txt
+```
+
+```bash
+streamlit run streamlit_app.py
+```
+
+**Deploy to Streamlit Community Cloud:** push this repo to GitHub, go to https://share.streamlit.io → **Create app**, pick the repo and branch, and set the main file to `streamlit_app.py`. The app is served over https, so the microphone works.
+
+Add `?height=1200` to the URL to make the embedded app taller.
