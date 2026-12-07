@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VoiceCoach: Find your voice, hold your notes</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="logo">♪</span> VoiceCoach</div>
+    <nav class="tabs">
+      <button class="tab active" data-view="profile">1 · My Voice</button>
+      <button class="tab" data-view="tuner">2 · Tuner &amp; Hold</button>
+      <button class="tab" data-view="notes">3 · Notes</button>
+      <button class="tab" data-view="songs">4 · Songs</button>
+    </nav>
+    <button id="mic-btn" class="mic-btn" title="Turn microphone on/off">
+      <span class="mic-dot"></span><span id="mic-label">Mic off</span>
+      <span class="mic-meter"><span id="mic-level"></span></span>
+    </button>
+  </header>
+
+  <main>
+    <!-- ============ PROFILE ============ -->
+    <section id="view-profile" class="view active">
+      <div class="card hero">
+        <h1>Find your voice</h1>
+        <p>Speak normally for a few seconds. VoiceCoach listens to the natural pitch of your speaking voice, then estimates your
+          <b>voice type</b>, <b>singing range</b> and a <b>key that suits you</b>. The two optional steps make it more accurate.</p>
+        <p class="muted small">Tip: use a quiet room. For practising with songs, wear headphones so the music doesn't leak into the mic.</p>
+      </div>
+
+      <div class="steps">
+        <div class="card step" id="step-speak">
+          <div class="step-head"><span class="step-num">1</span><h3>Speak normally</h3></div>
+          <p>Read this aloud in your everyday voice, not too loud:</p>
+          <blockquote>"Every morning I walk down to the river, where the water moves slowly past the old stone bridge. I like to count the boats and listen to the birds."</blockquote>
+          <button class="btn primary rec" data-step="speak" data-secs="10">● Record (10 s)</button>
+          <div class="step-live"></div>
+          <div class="step-result"></div>
+        </div>
+        <div class="card step" id="step-low">
+          <div class="step-head"><span class="step-num">2</span><h3>Go low <span class="opt">optional</span></h3></div>
+          <p>Sing an easy <b>"ah"</b> and slide <b>down</b> slowly to the lowest note that still feels comfortable. Hold it there for a moment.</p>
+          <button class="btn rec" data-step="low" data-secs="6">● Record (6 s)</button>
+          <div class="step-live"></div>
+          <div class="step-result"></div>
+        </div>
+        <div class="card step" id="step-high">
+          <div class="step-head"><span class="step-num">3</span><h3>Go high <span class="opt">optional</span></h3></div>
+          <p>Sing <b>"oo"</b> and slide <b>up</b> to the highest note you can reach <i>without straining</i>. Light and easy is fine.</p>
+          <button class="btn rec" data-step="high" data-secs="6">● Record (6 s)</button>
+          <div class="step-live"></div>
+          <div class="step-result"></div>
+        </div>
+      </div>
+
+      <div class="card" id="profile-summary"></div>
+    </section>
+
+    <!-- ============ TUNER ============ -->
+    <section id="view-tuner" class="view">
+      <div class="tuner-grid">
+        <div class="card gauge-card">
+          <div class="target-line" id="tn-target-label">Sing any note</div>
+          <svg id="gauge" viewBox="0 0 300 175"></svg>
+          <div class="note-big" id="tn-note">–</div>
+          <div class="note-sub"><span id="tn-freq">— Hz</span> · <span id="tn-cents">±0 cents</span></div>
+          <div class="direction" id="tn-direction"></div>
+        </div>
+
+        <div class="card hold-card">
+          <h3>Hold the note</h3>
+          <div class="row wrap">
+            <label class="field">Target
+              <select id="tn-target"></select>
+            </label>
+            <div class="btn-group">
+              <button class="btn sm" id="tn-prev" title="Lower note">▼</button>
+              <button class="btn sm" id="tn-next" title="Higher note">▲</button>
+            </div>
+            <button class="btn sm" id="tn-play">▶ Hear it</button>
+            <label class="field">Goal
+              <select id="tn-goal">
+                <option value="3">3 s</option><option value="5" selected>5 s</option>
+                <option value="8">8 s</option><option value="12">12 s</option><option value="20">20 s</option>
+              </select>
+            </label>
+          </div>
+          <div class="hold-wrap">
+            <svg class="ring" viewBox="0 0 120 120">
+              <circle cx="60" cy="60" r="52" class="ring-bg"/>
+              <circle cx="60" cy="60" r="52" class="ring-fg" id="tn-ring"/>
+            </svg>
+            <div class="ring-text"><b id="tn-held">0.0</b><span>seconds held</span><small id="tn-best">best 0.0 s</small></div>
+          </div>
+          <div class="meter-row"><span>Steadiness</span><div class="meter"><div id="tn-steady"></div></div><b id="tn-steady-v">–</b></div>
+          <div class="meter-row"><span>In tune</span><div class="meter"><div id="tn-acc"></div></div><b id="tn-acc-v">–</b></div>
+          <div class="tip" id="tn-tip">Turn on the mic and sing an "ah". The needle shows if you're flat (left) or sharp (right).</div>
+        </div>
+
+        <div class="card wide">
+          <div class="row between"><h3>Your pitch over time</h3><span class="muted small">green band = in tune (±15 cents)</span></div>
+          <canvas id="tn-history" height="180"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ NOTES ============ -->
+    <section id="view-notes" class="view">
+      <div class="card">
+        <div class="row between wrap">
+          <h2>The notes of your voice</h2>
+          <div class="legend">
+            <span><i class="lg in"></i> in your range</span>
+            <span><i class="lg scale"></i> your scale</span>
+            <span><i class="lg home"></i> speaking pitch</span>
+          </div>
+        </div>
+        <p class="muted">Tap a key to hear it and learn about it.</p>
+        <div id="notes-kbd" class="kbd-big"></div>
+      </div>
+      <div class="notes-grid">
+        <div class="card" id="note-info">
+          <p class="muted">Pick a note on the keyboard above.</p>
+        </div>
+        <div class="card basics">
+          <h3>Note basics</h3>
+          <ul>
+            <li><b>12 notes repeat:</b> C, C#, D, D#, E, F, F#, G, G#, A, A#, B, then C again one <b>octave</b> higher (double the frequency).</li>
+            <li><b>The number</b> after a note is its octave. C4 is "middle C". Men usually sing around C3–C4, women around C4–C5.</li>
+            <li><b>Sharp (#)</b> = a little higher, one semitone. <b>Flat</b> on the tuner means you're a bit <i>below</i> the note, <b>sharp</b> means above.</li>
+            <li><b>Cents:</b> each semitone is split into 100 cents. Within ±15 cents sounds in tune to most ears.</li>
+          </ul>
+          <h3>How to hold a note</h3>
+          <ol>
+            <li><b>Breathe low.</b> Let your belly and ribs expand as you breathe in; keep shoulders relaxed.</li>
+            <li><b>Start cleanly.</b> Begin on an open vowel ("ah", "oh", "oo") without a push or a breathy sigh.</li>
+            <li><b>Steady air.</b> Let the air out slowly and evenly, like filling a balloon with a gentle stream.</li>
+            <li><b>Listen and adjust.</b> If you drift flat, add support and think "up". If you drift sharp, relax your jaw and throat.</li>
+            <li><b>Don't squeeze.</b> If it hurts or strains, pick a lower note. Comfort comes first, range grows with practice.</li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ SONGS ============ -->
+    <section id="view-songs" class="view">
+      <div class="songs-grid">
+        <div class="card">
+          <h2>Song library</h2>
+          <div id="song-list" class="song-list"></div>
+        </div>
+        <div class="card add-song">
+          <h2>Add a song</h2>
+          <label class="field block">Name<input id="as-name" type="text" placeholder="My song"></label>
+          <label class="field block">Backing track <span class="muted">(optional, any audio file)</span>
+            <input id="as-audio" type="file" accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac">
+          </label>
+          <div class="field block">Where should the melody (the notes you sing) come from?
+            <div class="radios">
+              <label><input type="radio" name="as-src" value="extract" checked> Detect from the audio <span class="muted">(best with vocals-only or a cappella tracks)</span></label>
+              <label><input type="radio" name="as-src" value="midi"> A MIDI file <span class="muted">(most accurate)</span></label>
+              <label><input type="radio" name="as-src" value="text"> Type the notes</label>
+            </div>
+          </div>
+          <div id="as-midi-box" class="sub-box hidden">
+            <input id="as-midi" type="file" accept=".mid,.midi,audio/midi">
+            <label class="field block">Melody track<select id="as-track"></select></label>
+          </div>
+          <div id="as-text-box" class="sub-box hidden">
+            <textarea id="as-text" rows="4" placeholder="C4 C4 G4 G4 A4 A4 G4:2  F4 F4 E4 E4 D4 D4 C4:2"></textarea>
+            <div class="row"><label class="field">Tempo (BPM)<input id="as-bpm" type="number" value="90" min="30" max="240"></label>
+              <span class="muted small">Format: <code>NOTE[:beats]</code>, e.g. <code>F#3:2</code>, <code>Bb4:0.5</code>, rest <code>R:1</code></span></div>
+          </div>
+          <div class="row"><button id="as-save" class="btn primary">Add song</button><span id="as-status" class="muted small"></span></div>
+          <div class="progress hidden" id="as-progress"><div></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ PRACTICE ============ -->
+    <section id="view-practice" class="view">
+      <div class="practice-top">
+        <button class="btn sm" id="pr-back">← Songs</button>
+        <h2 id="pr-title">Song</h2>
+        <div class="pr-hud">
+          <div class="hud-box"><label>Sing</label><b id="pr-target">–</b></div>
+          <div class="hud-box"><label>You</label><b id="pr-you">–</b></div>
+          <div class="hud-box arrow" id="pr-arrow"></div>
+          <div class="hud-box"><label>Score</label><b id="pr-score">–</b></div>
+        </div>
+      </div>
+      <div class="roll-wrap"><canvas id="roll"></canvas><div class="roll-hint" id="roll-hint"></div></div>
+      <div class="transport card">
+        <div class="row">
+          <button class="btn primary" id="pr-play">▶ Play</button>
+          <button class="btn" id="pr-restart">⟲ Restart</button>
+          <span id="pr-time" class="mono">0:00 / 0:00</span>
+          <input type="range" id="pr-seek" min="0" max="100" step="0.05" value="0" class="grow">
+        </div>
+        <div class="row wrap controls">
+          <div class="ctl"><label>Key shift</label>
+            <div class="btn-group"><button class="btn sm" id="pr-tdown">−</button><span id="pr-trans" class="mono val">0</span><button class="btn sm" id="pr-tup">+</button></div>
+            <button class="btn sm" id="pr-fit" title="Move the melody to fit your range">Fit my voice</button>
+          </div>
+          <label class="ctl chk"><input type="checkbox" id="pr-backing" checked> Backing track</label>
+          <label class="ctl chk"><input type="checkbox" id="pr-guide" checked> Guide melody</label>
+          <label class="ctl chk" title="Count any octave of the target as correct"><input type="checkbox" id="pr-oct" checked> Any octave counts</label>
+          <label class="ctl">Speed<select id="pr-speed"><option>0.5</option><option>0.75</option><option selected>1</option><option>1.25</option></select></label>
+          <label class="ctl">Zoom<select id="pr-zoom"><option value="70">Far</option><option value="130" selected>Normal</option><option value="220">Close</option></select></label>
+          <label class="ctl" id="pr-sync-ctl">Melody sync <input type="range" id="pr-sync" min="-1" max="1" step="0.01" value="0"><span id="pr-sync-v" class="mono">0 ms</span></label>
+          <label class="ctl">Voice delay <input type="range" id="pr-lat" min="0" max="0.5" step="0.01" value="0.12"><span id="pr-lat-v" class="mono">120 ms</span></label>
+        </div>
+        <div class="muted small" id="pr-note"></div>
+      </div>
+    </section>
+  </main>
+
+  <div id="modal" class="modal hidden"><div class="modal-card" id="modal-card"></div></div>
+  <div id="toasts"></div>
+
+  <script src="js/pitch.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/util.js"></script>
+  <script src="js/profile.js"></script>
+  <script src="js/midi.js"></script>
+  <script src="js/view-profile.js"></script>
+  <script src="js/view-tuner.js"></script>
+  <script src="js/view-notes.js"></script>
+  <script src="js/view-songs.js"></script>
+  <script src="js/roll.js"></script>
+  <script src="js/view-practice.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
